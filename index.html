@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI in Language Classes - Final v2</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at 20% 20%, #1a2a4a, #0a0f1c);
+    color: #fff; min-height: 100vh; overflow-x: hidden;
+  }
+  .scene {
+    display: none; min-height: 100vh; padding: 30px 50px 90px;
+    animation: sceneIn 0.9s ease; position: relative;
+  }
+  .scene.active { display: block; }
+  @keyframes sceneIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  h1 {
+    text-align: center; font-size: 2.2rem; margin-bottom: 20px;
+    background: linear-gradient(90deg, #4facfe, #00f2fe);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  /* === SCENE LAYOUT === */
+  .anim-stage {
+    display: flex; justify-content: center; align-items: center;
+    gap: 50px; min-height: 300px; position: relative; margin: 20px 0;
+  }
+  .anim-box {
+    width: 260px; height: 260px; position: relative;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .text-box {
+    max-width: 480px;
+  }
+  .text-box h2 {
+    font-size: 1.7rem; margin-bottom: 12px;
+  }
+  .text-box p {
+    font-size: 1.1rem; line-height: 1.7; color: #cfd8dc; margin-bottom: 10px;
+  }
+  .text-box.pro h2 { color: #69f0ae; }
+  .text-box.con h2 { color: #ff8a80; }
+
+  /* === 24/7 : ROBOT + CLOCK === */
+  .clock-wrap {
+    position: relative; width: 160px; height: 160px;
+  }
+  .clock-face {
+    width: 160px; height: 160px; border-radius: 50%;
+    background: radial-gradient(circle, #1e3a5f, #0a1a2f);
+    border: 4px solid #4facfe; position: relative;
+    box-shadow: 0 0 30px rgba(79,172,254,0.5);
+    animation: clockGlow 2s ease-in-out infinite;
+  }
+  @keyframes clockGlow {
+    0%,100% { box-shadow: 0 0 20px rgba(79,172,254,0.4); }
+    50% { box-shadow: 0 0 45px rgba(79,172,254,0.9); }
+  }
+  .hand {
+    position: absolute; bottom: 50%; left: 50%;
+    transform-origin: bottom center;
+    background: #4facfe; border-radius: 3px;
+  }
+  .hour-hand { width: 5px; height: 45px; margin-left: -2.5px; animation: spinHour 12s linear infinite; }
+  .min-hand { width: 3px; height: 65px; margin-left: -1.5px; animation: spinMin 2s linear infinite; }
+  @keyframes spinHour { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes spinMin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .time-label {
+    position: absolute; font-size: 0.75rem; color: #4facfe; font-weight: bold;
+  }
+  .time-label.noon { top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .sun-moon {
+    position: absolute; top: -50px; left: 50%; transform: translateX(-50%);
+    font-size: 2rem; animation: orbit 8s linear infinite;
+  }
+  @keyframes orbit {
+    0% { transform: translateX(-50%) rotate(0deg) translateY(-20px); }
+    50% { transform: translateX(-50%) rotate(180deg) translateY(-20px); }
+    100% { transform: translateX(-50%) rotate(360deg) translateY(-20px); }
+  }
+  .bot-mini {
+    position: absolute; bottom: -70px; left: 50%; transform: translateX(-50%);
+    font-size: 2.5rem; animation: botBob 2s ease-in-out infinite;
+  }
+  @keyframes botBob {
+    0%,100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-10px); }
+  }
+  .time-tag {
+    position: absolute; bottom: 20px; font-size: 0.85rem;
+    color: #00e676; font-weight: bold; opacity: 0;
+    animation: tagBlink 4s infinite;
+  }
+  .time-tag.tag1 { left: -40px; animation-delay: 0s; }
+  .time-tag.tag2 { right: -40px; animation-delay: 2s; }
+  @keyframes tagBlink {
+    0%,45% { opacity: 0; }
+    50%,95% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* === PERSONALIZED : 3 PATHS === */
+  .paths {
+    position: relative; width: 240px; height: 220px;
+  }
+  .path-line {
+    position: absolute; bottom: 0; left: 50%; width: 4px;
+    background: linear-gradient(to top, #4facfe, transparent);
+    transform-origin: bottom center; height: 100px;
+  }
+  .path-line.l1 { transform: translateX(-50%) rotate(-35deg); }
+  .path-line.l2 { transform: translateX(-50%) rotate(0deg); }
+  .path-line.l3 { transform: translateX(-50%) rotate(35deg); }
+  .level-dot {
+    position: absolute; width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem; font-weight: bold;
+    opacity: 0; animation: dotGlow 3s infinite;
+  }
+  .level-dot.l1 { top: 20px; left: 20px; background: #00e676; animation-delay: 0s; }
+  .level-dot.l2 { top: 0px; left: 50%; transform: translateX(-50%); background: #4facfe; animation-delay: 1s; }
+  .level-dot.l3 { top: 20px; right: 20px; background: #ffd54f; animation-delay: 2s; }
+  @keyframes dotGlow {
+    0%,20% { opacity: 0; transform: scale(0.5); }
+    40%,80% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.5); }
+  }
+  .center-bot {
+    position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+    font-size: 2.5rem; animation: botBob 2s infinite;
+  }
+
+  /* === INSTANT FEEDBACK === */
+  .feedback-wrap {
+    position: relative; width: 240px; height: 220px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center;
+  }
+  .msg-bubble {
+    background: #2a4a7c; padding: 10px 16px; border-radius: 14px;
+    font-size: 0.85rem; margin-bottom: 15px; position: relative;
+    animation: msgFloat 2s ease-in-out infinite;
+  }
+  @keyframes msgFloat {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .check-circle {
+    width: 70px; height: 70px; border-radius: 50%;
+    background: #00e676; display: flex; align-items: center;
+    justify-content: center; font-size: 2rem;
+    animation: checkPop 2s infinite;
+    box-shadow: 0 0 25px rgba(0,230,118,0.6);
+  }
+  @keyframes checkPop {
+    0%,20% { transform: scale(0); opacity: 0; }
+    40%,80% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0); opacity: 0; }
+  }
+  .arrow {
+    font-size: 1.8rem; color: #4facfe;
+    animation: arrowMove 1s ease-in-out infinite;
+  }
+  @keyframes arrowMove {
+    0%,100% { transform: translateX(0); opacity: 0.5; }
+    50% { transform: translateX(10px); opacity: 1; }
+  }
+
+  /* === NO REAL COMMUNICATION : WALL === */
+  .wall-wrap {
+    position: relative; width: 280px; height: 240px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .human-side, .bot-side {
+    font-size: 3rem; position: relative;
+    animation: idleFloat 2.5s ease-in-out infinite;
+  }
+  .human-side { animation-delay: 0s; }
+  .bot-side { animation-delay: 0.5s; }
+  @keyframes idleFloat {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .wall {
+    position: absolute; left: 50%; top: 20%; transform: translateX(-50%);
+    width: 8px; height: 60%;
+    background: repeating-linear-gradient(
+      0deg, #ff5252, #ff5252 10px, #b71c1c 10px, #b71c1c 20px
+    );
+    box-shadow: 0 0 20px #ff5252;
+    animation: wallPulse 2s infinite;
+  }
+  @keyframes wallPulse {
+    0%,100% { box-shadow: 0 0 10px #ff5252; }
+    50% { box-shadow: 0 0 30px #ff5252; }
+  }
+  .cross {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2rem; color: #ff5252;
+    animation: crossShake 1s infinite;
+  }
+  @keyframes crossShake {
+    0%,100% { transform: translate(-50%,-50%) rotate(0deg); }
+    25% { transform: translate(-50%,-50%) rotate(-10deg); }
+    75% { transform: translate(-50%,-50%) rotate(10deg); }
+  }
+  .blocked-msg {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    font-size: 0.8rem; color: #ff8a80; white-space: nowrap;
+    animation: blinkText 2s infinite;
+  }
+  @keyframes blinkText {
+    0%,100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+
+  /* === AI MAKES MISTAKES === */
+  .mistake-wrap {
+    position: relative; width: 260px; height: 240px;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 12px;
+  }
+  .confident-bot {
+    font-size: 3rem;
+    animation: botConfident 1.5s ease-in-out infinite;
+  }
+  @keyframes botConfident {
+    0%,100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-10px) rotate(5deg); }
+  }
+  .confident-bubble {
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    padding: 10px 18px; border-radius: 16px;
+    font-size: 0.9rem; font-weight: bold;
+    animation: bubblePop2 3s infinite;
+  }
+  @keyframes bubblePop2 {
+    0%,10% { transform: scale(0); opacity: 0; }
+    20%,80% { transform: scale(1); opacity: 1; }
+    90%,100% { transform: scale(0); opacity: 0; }
+  }
+  .error-mark {
+    font-size: 2.5rem; color: #ff5252;
+    animation: errorShake 0.5s infinite;
+  }
+  @keyframes errorShake {
+    0%,100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-15deg) scale(1.2); }
+    75% { transform: rotate(15deg) scale(1.2); }
+  }
+  .wrong-answer {
+    font-size: 0.85rem; color: #ff8a80;
+    text-decoration: line-through;
+    animation: blinkText 1.5s infinite;
+  }
+
+  /* === LAZY STUDENT === */
+  .lazy-wrap {
+    position: relative; width: 280px; height: 240px;
+    display: flex; align-items: center; justify-content: center;
+    gap: 30px;
+  }
+  .lazy-person {
+    position: relative; font-size: 3.5rem;
+    animation: leanBack 2s ease-in-out infinite;
+  }
+  @keyframes leanBack {
+    0%,100% { transform: rotate(0deg) translateX(0); }
+    50% { transform: rotate(-15deg) translateX(-8px); }
+  }
+  .brain-off {
+    position: absolute; top: -25px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 1.3rem; color: #666;
+    animation: brainOff 2s infinite;
+  }
+  @keyframes brainOff {
+    0%,100% { opacity: 0.3; transform: translateX(-50%) scale(0.9); }
+    50% { opacity: 1; transform: translateX(-50%) scale(1.1); }
+  }
+  .lazy-bot {
+    font-size: 2.5rem;
+    animation: botHelp 2s ease-in-out infinite;
+  }
+  @keyframes botHelp {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .lazy-msg {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    font-size: 0.8rem; color: #ffd54f; white-space: nowrap;
+    animation: blinkText 2s infinite;
+  }
+
+  /* === CHAT ANIMATION (overview) === */
+  .chat-stage {
+    display: flex; justify-content: center; align-items: flex-end;
+    gap: 60px; height: 320px; position: relative; margin: 20px 0;
+  }
+  .person, .robot { position: relative; width: 160px; height: 260px; }
+  .head {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: #ffd7a8; margin: 0 auto; position: relative;
+    animation: headBob 2.5s ease-in-out infinite;
+  }
+  .robot .head {
+    background: linear-gradient(135deg, #4facfe, #00c6ff);
+    border-radius: 18px; animation: robotGlow 2s ease-in-out infinite;
+  }
+  @keyframes headBob {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-6px) rotate(-3deg); }
+  }
+  @keyframes robotGlow {
+    0%,100% { box-shadow: 0 0 15px #00c6ff; }
+    50% { box-shadow: 0 0 35px #00f2fe; }
+  }
+  .eye {
+    position: absolute; width: 10px; height: 10px;
+    background: #222; border-radius: 50%; top: 30px;
+  }
+  .eye.left { left: 22px; } .eye.right { right: 22px; }
+  .robot .eye { background: #fff; box-shadow: 0 0 8px #fff; animation: blink 3s infinite; }
+  @keyframes blink {
+    0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); }
+  }
+  .mouth {
+    position: absolute; width: 26px; height: 12px;
+    border-bottom: 3px solid #222; border-radius: 0 0 20px 20px;
+    bottom: 18px; left: 50%; transform: translateX(-50%);
+  }
+  .robot .mouth {
+    border: none; background: #fff; height: 6px; border-radius: 3px;
+    box-shadow: 0 0 8px #fff; animation: talk 0.6s infinite alternate;
+  }
+  @keyframes talk { from { width: 18px; } to { width: 30px; } }
+  .body {
+    width: 110px; height: 130px; background: #3a5a8c;
+    border-radius: 30px 30px 10px 10px; margin: 10px auto 0;
+    animation: bodySway 3s ease-in-out infinite;
+  }
+  .robot .body {
+    background: linear-gradient(135deg, #1e3a5f, #2a5a8c);
+    border-radius: 10px; border: 2px solid #4facfe;
+    box-shadow: 0 0 20px rgba(79,172,254,0.4);
+  }
+  @keyframes bodySway {
+    0%,100% { transform: rotate(0deg); } 50% { transform: rotate(2deg); }
+  }
+  .bubble {
+    position: absolute; max-width: 220px; padding: 12px 18px;
+    border-radius: 18px; font-size: 0.95rem; line-height: 1.4;
+    opacity: 0; transform: translateY(15px);
+    animation: bubblePop 0.5s forwards;
+  }
+  .bubble.left {
+    background: #2a4a7c; left: -260px; top: 40px; border-bottom-left-radius: 4px;
+  }
+  .bubble.right {
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    right: -260px; top: 100px; border-bottom-right-radius: 4px;
+  }
+  .bubble.delay1 { animation-delay: 0.6s; }
+  .bubble.delay2 { animation-delay: 1.6s; }
+  .bubble.delay3 { animation-delay: 2.6s; }
+  @keyframes bubblePop { to { opacity: 1; transform: translateY(0); } }
+
+  /* === OVERVIEW === */
+  .columns {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px;
+  }
+  .col-title {
+    text-align: center; font-size: 1.5rem; margin-bottom: 15px;
+    padding: 10px; border-radius: 12px;
+  }
+  .pros .col-title { background: linear-gradient(90deg, #00c853, #00e676); color: #00200a; }
+  .cons .col-title { background: linear-gradient(90deg, #ff5252, #ff1744); color: #2a0000; }
+  .item {
+    background: rgba(255,255,255,0.06); border-radius: 14px;
+    padding: 14px 18px; margin-bottom: 12px;
+    border-left: 4px solid #4facfe;
+    opacity: 0; transform: translateX(-30px);
+    animation: itemIn 0.6s forwards;
+  }
+  .pros .item { border-left-color: #00e676; }
+  .cons .item { border-left-color: #ff5252; }
+  .item:nth-child(2) { animation-delay: 0.15s; }
+  .item:nth-child(3) { animation-delay: 0.3s; }
+  .item:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes itemIn { to { opacity: 1; transform: translateX(0); } }
+  .item h3 { font-size: 1.05rem; margin-bottom: 4px; color: #4facfe; }
+  .pros .item h3 { color: #69f0ae; }
+  .cons .item h3 { color: #ff8a80; }
+  .item p { font-size: 0.95rem; color: #cfd8dc; line-height: 1.5; }
+
+  /* Controls */
+  .controls {
+    position: fixed; bottom: 20px; left: 50%;
+    transform: translateX(-50%); display: flex; gap: 12px; z-index: 100;
+  }
+  button {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+    border: none; color: #001a2a; padding: 11px 26px;
+    font-size: 0.95rem; border-radius: 30px; cursor: pointer;
+    font-weight: bold; transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 15px rgba(79,172,254,0.4);
+  }
+  button:hover { transform: scale(1.07); }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 5px; width: 0%;
+    background: linear-gradient(90deg, #4facfe, #00f2fe);
+    transition: width 0.4s ease; box-shadow: 0 0 12px #4facfe; z-index: 100;
+  }
+  .timer {
+    position: fixed; top: 18px; right: 22px;
+    background: rgba(0,0,0,0.45); padding: 8px 20px;
+    border-radius: 25px; font-size: 1rem;
+    border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(6px);
+  }
+  .timer span { color: #4facfe; font-weight: bold; }
+  .slide-num {
+    position: fixed; top: 18px; left: 22px;
+    background: rgba(0,0,0,0.45); padding: 8px 20px;
+    border-radius: 25px; font-size: 1rem;
+    border: 1px solid rgba(255,255,255,0.15); backdrop-filter: blur(6px);
+  }
+  .intro-text {
+    text-align: center; max-width: 800px; margin: 20px auto;
+    font-size: 1.2rem; line-height: 1.8; color: #b0bec5;
+  }
+  .big-title {
+    font-size: 3rem; text-align: center; margin-top: 22vh;
+    background: linear-gradient(90deg, #4facfe, #00f2fe, #4facfe);
+    background-size: 200% auto; -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shine 3s linear infinite;
+  }
+  @keyframes shine { to { background-position: 200% center; } }
+  .subtitle {
+    text-align: center; font-size: 1.25rem; color: #90a4ae; margin-top: 18px;
+  }
+
+  /* === CONCLUSION === */
+  .conclusion-stage {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 300px; position: relative;
+  }
+  .handshake {
+    font-size: 5rem;
+    animation: handShake 1.5s ease infinite alternate;
+    filter: drop-shadow(0 0 25px #4facfe);
+  }
+  @keyframes handShake {
+    from { transform: rotate(-10deg) scale(1); }
+    to { transform: rotate(10deg) scale(1.1); }
+  }
+  .conclusion-stage p {
+    font-size: 1.3rem; text-align: center; margin-top: 20px;
+    color: #cfd8dc; line-height: 1.8; max-width: 700px;
+  }
+
+  @media (max-width: 900px) {
+    .columns { grid-template-columns: 1fr; }
+    .chat-stage { transform: scale(0.75); }
+    .bubble.left { left: -200px; }
+    .bubble.right { right: -200px; }
+    .anim-stage { flex-direction: column; }
+    .text-box { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progressBar"></div>
+<div class="slide-num" id="slideNum">1 / 10</div>
+<div class="timer">⏱ <span id="timer">10:00</span></div>
+
+<!-- 1: Title -->
+<div class="scene active">
+  <h1 class="big-title">AI in Language Classes</h1>
+  <p class="subtitle">Advantages & Drawbacks</p>
+  <p class="intro-text">How Artificial Intelligence is changing language learning — and what we should be careful about.</p>
+</div>
+
+<!-- 2: Chat Animation -->
+<div class="scene">
+  <h1>Student Talking with AI</h1>
+  <div class="chat-stage">
+    <div class="person">
+      <div class="head"><div class="eye left"></div><div class="eye right"></div><div class="mouth"></div></div>
+      <div class="body"></div>
+      <div class="bubble left delay1">Can you check my grammar?</div>
+      <div class="bubble left delay3">Thank you! That was fast.</div>
+    </div>
+    <div class="robot">
+      <div class="head"><div class="eye left"></div><div class="eye right"></div><div class="mouth"></div></div>
+      <div class="body"></div>
+      <div class="bubble right delay2">Sure! Your sentence is correct — just add "the" before "book".</div>
+    </div>
+  </div>
+  <p class="intro-text">AI gives instant feedback, practices with students anytime, and adapts to their level.</p>
+</div>
+
+<!-- 3: Overview -->
+<div class="scene">
+  <h1>Overview: 3 Pros & 3 Cons</h1>
+  <div class="columns">
+    <div class="pros">
+      <div class="col-title">✅ Advantages</div>
+      <div class="item"><h3>24/7 Availability</h3><p>Practice anytime, anywhere.</p></div>
+      <div class="item"><h3>Personalized Learning</h3><p>Adapts to each student's level.</p></div>
+      <div class="item"><h3>Instant Feedback</h3><p>Corrects grammar right away.</p></div>
+    </div>
+    <div class="cons">
+      <div class="col-title">⚠️ Drawbacks</div>
+      <div class="item"><h3>No Real Communication</h3><p>Cannot replace human talk.</p></div>
+      <div class="item"><h3>AI Makes Mistakes</h3><p>Wrong answers sometimes.</p></div>
+      <div class="item"><h3>Students Become Lazy</h3><p>Too much dependence.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4: Pro 1 - 24/7 -->
+<div class="scene">
+  <h1>Advantage 1</h1>
+  <div class="anim-stage">
+    <div class="anim-box">
+      <div class="clock-wrap">
+        <div class="clock-face">
+          <div class="hand hour-hand"></div>
+          <div class="hand min-hand"></div>
+        </div>
+        <div class="sun-moon">☀️🌙</div>
+        <div class="bot-mini">🤖</div>
+        <div class="time-tag tag1">3:00 AM</div>
+        <div class="time-tag tag2">12:00 PM</div>
+      </div>
+    </div>
+    <div class="text-box pro">
+      <h2>24/7 Availability</h2>
+      <p>AI works all day and all night. At 3 AM or 12 PM — it is always ready to help.</p>
+      <p>Students can practice anytime, not only in class. Learning never stops.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 5: Pro 2 - Personalized -->
+<div class="scene">
+  <h1>Advantage 2</h1>
+  <div class="anim-stage">
+    <div class="anim-box">
+      <div class="paths">
+        <div class="path-line l1"></div>
+        <div class="path-line l2"></div>
+        <div class="path-line l3"></div>
+        <div class="level-dot l1">A1</div>
+        <div class="level-dot l2">B1</div>
+        <div class="level-dot l3">C1</div>
+        <div class="center-bot">🤖</div>
+      </div>
+    </div>
+    <div class="text-box pro">
+      <h2>Personalized Learning</h2>
+      <p>AI adapts to each student's level. Beginners get easy tasks, advanced students get harder ones.</p>
+      <p>Every student learns at their own speed.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 6: Pro 3 - Instant Feedback -->
+<div class="scene">
+  <h1>Advantage 3</h1>
+  <div class="anim-stage">
+    <div class="anim-box">
+      <div class="feedback-wrap">
+        <div class="msg-bubble">Check my sentence…</div>
+        <div class="arrow">➜</div>
+        <div class="check-circle">✓</div>
+      </div>
+    </div>
+    <div class="text-box pro">
+      <h2>Instant Feedback</h2>
+      <p>AI corrects grammar and pronunciation right away. Students don't wait for the teacher.</p>
+      <p>Fast feedback helps students learn from mistakes quickly.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 7: Con 1 - No Real Communication -->
+<div class="scene">
+  <h1>Drawback 1</h1>
+  <div class="anim-stage">
+    <div class="anim-box">
+      <div class="wall-wrap">
+        <div class="human-side">🧑</div>
+        <div class="wall"></div>
+        <div class="cross">✕</div>
+        <div class="bot-side">🤖</div>
+        <div class="blocked-msg">Communication blocked</div>
+      </div>
+    </div>
+    <div class="text-box con">
+      <h2>No Real Communication</h2>
+      <p>AI cannot fully replace human interaction. Language is about feelings, culture, and real conversation.</p>
+      <p>A machine cannot teach you how to joke or feel a culture.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 8: Con 2 - AI Makes Mistakes -->
+<div class="scene">
+  <h1>Drawback 2</h1>
+  <div class="anim-stage">
+    <div class="anim-box">
+      <div class="mistake-wrap">
+        <div class="confident-bot">🤖</div>
+        <div class="confident-bubble">I am 100% right!</div>
+        <div class="error-mark">❌</div>
+        <div class="wrong-answer">Wrong answer!</div>
+      </div>
+    </div>
+    <div class="text-box con">
+      <h2>AI Makes Mistakes</h2>
+      <p>AI sometimes gives wrong answers, especially with complex grammar or culture. It says it is right — but it is not.</p>
+      <p>If students trust AI too much, they learn wrong things.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 9: Con 3 - Lazy Students -->
+<div class="scene">
+  <h1>Drawback 3</h1>
+  <div class="anim-stage">
+    <div class="anim-box">
+      <div class="lazy-wrap">
+        <div class="lazy-person">
+          🧑‍🎓
+          <div class="brain-off">🧠💤</div>
+        </div>
+        <div class="lazy-bot">🤖</div>
+        <div class="lazy-msg">AI does the thinking…</div>
+      </div>
+    </div>
+    <div class="text-box con">
+      <h2>Students Become Lazy</h2>
+      <p>Students depend too much on AI and translation apps. They stop thinking for themselves.</p>
+      <p>The brain goes to sleep — and real learning slows down.</p>
+    </div>
+  </div>
+</div>
+
+<!-- 10: Conclusion -->
+<div class="scene">
+  <h1>Conclusion</h1>
+  <div class="conclusion-stage">
+    <div class="handshake">🤝</div>
+    <p><strong>AI is a tool, not a replacement.</strong> It should support the teacher — not replace them.</p>
+    <p>If we use AI carefully and balance it with real communication, it can make language classes better for everyone.</p>
+  </div>
+  <p class="intro-text" style="font-size:1.5rem; color:#4facfe;">Thank you for listening! 🙏</p>
+</div>
+
+<div class="controls">
+  <button id="prevBtn" onclick="changeScene(-1)" disabled>◀ Previous</button>
+  <button id="nextBtn" onclick="changeScene(1)">Next ▶</button>
+</div>
+
+<script>
+  let current = 0;
+  const scenes = document.querySelectorAll('.scene');
+  const total = scenes.length;
+  const progress = document.getElementById('progressBar');
+  const slideNum = document.getElementById('slideNum');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  function changeScene(dir) {
+    current += dir;
+    if (current < 0) current = 0;
+    if (current >= total) current = total - 1;
+    scenes.forEach((s, i) => s.classList.toggle('active', i === current));
+    progress.style.width = ((current + 1) / total * 100) + '%';
+    slideNum.textContent = (current + 1) + ' / ' + total;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === total - 1;
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') changeScene(1);
+    if (e.key === 'ArrowLeft') changeScene(-1);
+  });
+
+  let timeLeft = 600;
+  const timerEl = document.getElementById('timer');
+  setInterval(() => {
+    if (timeLeft > 0) {
+      timeLeft--;
+      const m = Math.floor(timeLeft / 60);
+      const s = timeLeft % 60;
+      timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    }
+  }, 1000);
+
+  progress.style.width = (1 / total * 100) + '%';
+</script>
+</body>
+</html>
